@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Taskforge Elite | Future-Ready Distributed UI</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #5865f2;
+            --primary-glow: rgba(88, 101, 242, 0.5);
+            --accent: #00f2ff;
+            --accent-glow: rgba(0, 242, 255, 0.4);
+            --danger: #ff0055;
+            --warning: #ffaa00;
+            --success: #00ffaa;
+            --bg: #050505;
+            --glass: rgba(255, 255, 255, 0.03);
+            --glass-border: rgba(255, 255, 255, 0.1);
+            --text: #e0e0e0;
+            --text-dim: #888888;
+        }
+
+        @keyframes ambient-glow {
+            0% { transform: translate(-50%, -50%) scale(1); opacity: 0.3; }
+            50% { transform: translate(-50%, -50%) scale(1.2); opacity: 0.5; }
+            100% { transform: translate(-50%, -50%) scale(1); opacity: 0.3; }
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            overflow-x: hidden;
+            min-height: 100vh;
+            perspective: 1500px;
+        }
+
+        #bg-glow {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            width: 80vw;
+            height: 80vh;
+            background: radial-gradient(circle, var(--primary-glow) 0%, transparent 70%);
+            z-index: -1;
+            animation: ambient-glow 10s infinite ease-in-out;
+            pointer-events: none;
+        }
+
+        .stars-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -2;
+            opacity: 0.6;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 3rem 2rem;
+            transform-style: preserve-3d;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            margin-bottom: 4rem;
+            transform: translateZ(50px);
+        }
+
+        .logo-box h1 {
+            font-size: 3.5rem;
+            font-weight: 800;
+            letter-spacing: -2px;
+            background: linear-gradient(135deg, #fff 0%, #888 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            position: relative;
+        }
+
+        .logo-box h1::after {
+            content: '2026 ELITE';
+            position: absolute;
+            top: -1.5rem;
+            left: 0;
+            font-size: 0.8rem;
+            letter-spacing: 5px;
+            color: var(--accent);
+            text-shadow: 0 0 10px var(--accent-glow);
+        }
+
+        .status-pill {
+            display: flex;
+            align-items: center;
+            gap: 1.5rem;
+            background: var(--glass);
+            padding: 0.8rem 1.5rem;
+            border-radius: 2rem;
+            border: 1px solid var(--glass-border);
+            backdrop-filter: blur(20px);
+            font-size: 0.9rem;
+            font-weight: 600;
+            transition: all 0.5s cubic-bezier(0.23, 1, 0.32, 1);
+        }
+
+        #ws-status {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .pulse-dot {
+            width: 8px;
+            height: 8px;
+            background: var(--danger);
+            border-radius: 50%;
+            box-shadow: 0 0 10px var(--danger);
+        }
+
+        .pulse-dot.online {
+            background: var(--success);
+            box-shadow: 0 0 10px var(--success);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.5); opacity: 0.5; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        /* 3D Grid Layout */
+        .dashboard-grid {
+            display: grid;
+            grid-template-areas: 
+                "admin admin admin"
+                "stats stats stats"
+                "chart chart table";
+            grid-template-columns: 1fr 1fr 400px;
+            gap: 2rem;
+            transform-style: preserve-3d;
+        }
+
+        .glass-panel {
+            background: var(--glass);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: 1.5rem;
+            padding: 2rem;
+            transition: all 0.6s cubic-bezier(0.23, 1, 0.32, 1);
+            transform-style: preserve-3d;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+        }
+
+        .glass-panel:hover {
+            border-color: rgba(255, 255, 255, 0.2);
+            box-shadow: 0 30px 60px rgba(0,0,0,0.6);
+            transform: translateZ(20px);
+        }
+
+        /* Admin Section */
+        .admin-panel {
+            grid-area: admin;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .admin-panel::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            background: linear-gradient(to right, transparent, var(--accent), transparent);
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 1rem;
+        }
+
+        .futuristic-btn {
+            background: transparent;
+            color: #fff;
+            border: 1px solid var(--glass-border);
+            padding: 0.8rem 1.5rem;
+            border-radius: 0.5rem;
+            cursor: pointer;
+            font-family: inherit;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-size: 0.8rem;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .futuristic-btn::after {
+            content: '';
+            position: absolute;
+            top: 0; left: -100%;
+            width: 100%; height: 100%;
+            background: linear-gradient(120deg, transparent, rgba(255,255,255,0.1), transparent);
+            transition: all 0.6s ease;
+        }
+
+        .futuristic-btn:hover::after {
+            left: 100%;
+        }
+
+        .futuristic-btn:hover {
+            border-color: #fff;
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+        }
+
+        .btn-warning:hover { background: var(--warning); border-color: var(--warning); color: #000; box-shadow: 0 0 30px rgba(255, 170, 0, 0.3); }
+        .btn-danger:hover { background: var(--danger); border-color: var(--danger); color: #fff; box-shadow: 0 0 30px rgba(255, 0, 85, 0.3); }
+
+        /* Stats Section */
+        .stats-row {
+            grid-area: stats;
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 2rem;
+        }
+
+        .stat-card {
+            text-align: left;
+            position: relative;
+        }
+
+        .stat-card .label {
+            font-size: 0.75rem;
+            font-weight: 800;
+            color: var(--text-dim);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-bottom: 0.5rem;
+            display: block;
+        }
+
+        .stat-card .value {
+            font-size: 3rem;
+            font-weight: 800;
+            line-height: 1;
+        }
+
+        /* 3D Tilt Effect on Stats */
+        .stat-card-inner {
+            transform-style: preserve-3d;
+            transition: transform 0.1s ease;
+        }
+
+        /* Visuals Section */
+        .chart-panel {
+            grid-area: chart;
+            height: 500px;
+        }
+
+        .table-panel {
+            grid-area: table;
+            max-height: 500px;
+            overflow-y: auto;
+        }
+
+        .table-panel::-webkit-scrollbar {
+            width: 4px;
+        }
+        .table-panel::-webkit-scrollbar-thumb {
+            background: var(--glass-border);
+            border-radius: 2px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0 10px;
+        }
+
+        th {
+            text-align: left;
+            font-size: 0.7rem;
+            font-weight: 800;
+            color: var(--text-dim);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            padding: 0 1rem;
+        }
+
+        td {
+            background: rgba(255, 255, 255, 0.02);
+            padding: 1rem;
+            font-size: 0.85rem;
+        }
+
+        td:first-child { border-radius: 0.5rem 0 0 0.5rem; }
+        td:last-child { border-radius: 0 0.5rem 0.5rem 0; }
+
+        .status-tag {
+            font-size: 0.65rem;
+            font-weight: 800;
+            padding: 0.3rem 0.6rem;
+            border-radius: 0.3rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .tag-completed { background: rgba(0, 255, 170, 0.1); color: var(--success); border: 1px solid rgba(0, 255, 170, 0.2); }
+        .tag-failed { background: rgba(255, 0, 85, 0.1); color: var(--danger); border: 1px solid rgba(255, 0, 85, 0.2); }
+        .tag-running { background: rgba(88, 101, 242, 0.1); color: var(--primary); border: 1px solid rgba(88, 101, 242, 0.2); }
+        .tag-queued { background: rgba(255, 170, 0, 0.1); color: var(--warning); border: 1px solid rgba(255, 170, 0, 0.2); }
+
+        /* Notifications */
+        #notification-box {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .toast {
+            background: rgba(0, 242, 255, 0.1);
+            backdrop-filter: blur(30px);
+            border: 1px solid var(--accent);
+            color: #fff;
+            padding: 1.2rem 2rem;
+            border-radius: 0.8rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            animation: slideIn 0.5s cubic-bezier(0.23, 1, 0.32, 1) forwards;
+            box-shadow: 0 10px 30px rgba(0, 242, 255, 0.2);
+        }
+
+        @keyframes slideIn {
+            from { transform: translateX(120%) scale(0.9); opacity: 0; }
+            to { transform: translateX(0) scale(1); opacity: 1; }
+        }
+
+        .toast.exit {
+            animation: slideOut 0.5s cubic-bezier(0.23, 1, 0.32, 1) forwards;
+        }
+
+        @keyframes slideOut {
+            to { transform: translateX(120%) scale(0.9); opacity: 0; }
+        }
+
+        /* Responsive */
+        @media (max-width: 1200px) {
+            .dashboard-grid {
+                grid-template-areas: 
+                    "admin admin"
+                    "stats stats"
+                    "chart chart"
+                    "table table";
+                grid-template-columns: 1fr 1fr;
+            }
+            .stats-row { grid-template-columns: repeat(3, 1fr); }
+        }
+
+        @media (max-width: 768px) {
+            .stats-row { grid-template-columns: 1fr 1fr; }
+            header { flex-direction: column; align-items: flex-start; gap: 2rem; }
+        }
+    </style>
+</head>
+<body>
+    <div id="bg-glow"></div>
+    <canvas class="stars-canvas" id="stars"></canvas>
+
+    <div class="container">
+        <header>
+            <div class="logo-box">
+                <h1>TASKFORGE</h1>
+            </div>
+            <div class="status-pill">
+                <div id="ws-status">
+                    <div class="pulse-dot" id="dot"></div>
+                    <span id="ws-label">OFFLINE</span>
+                </div>
+                <div style="width: 1px; height: 20px; background: var(--glass-border);"></div>
+                <span id="timer" style="color: var(--text-dim); font-variant-numeric: tabular-nums;">00:00:00</span>
+                <button class="futuristic-btn" onclick="updateDashboard()" style="padding: 0.4rem 0.8rem; font-size: 0.7rem;">Sync Engine</button>
+            </div>
+        </header>
+
+        <div class="dashboard-grid">
+            <div class="glass-panel admin-panel">
+                <div>
+                    <h2 style="font-weight: 800; font-size: 1.2rem;">OPERATIONS CONTROL</h2>
+                    <p style="color: var(--text-dim); font-size: 0.8rem;">Real-time cluster management protocols active.</p>
+                </div>
+                <div class="btn-group">
+                    <button class="futuristic-btn btn-warning" onclick="adminOp('retry-failed', 'POST')">Restart Failed Threads</button>
+                    <button class="futuristic-btn btn-danger" onclick="adminOp('flush-queue', 'POST')">Purge Broker</button>
+                </div>
+            </div>
+
+            <div class="stats-row">
+                <div class="glass-panel stat-card" data-tilt>
+                    <div class="stat-card-inner">
+                        <span class="label">Total Cycles</span>
+                        <span class="value" id="total-jobs">0</span>
+                    </div>
+                </div>
+                <div class="glass-panel stat-card" data-tilt>
+                    <div class="stat-card-inner">
+                        <span class="label">In Queue</span>
+                        <span class="value" id="queued-jobs" style="color: var(--warning);">0</span>
+                    </div>
+                </div>
+                <div class="glass-panel stat-card" data-tilt>
+                    <div class="stat-card-inner">
+                        <span class="label">Processing</span>
+                        <span class="value" id="running-jobs" style="color: var(--primary);">0</span>
+                    </div>
+                </div>
+                <div class="glass-panel stat-card" data-tilt>
+                    <div class="stat-card-inner">
+                        <span class="label">Completed</span>
+                        <span class="value" id="completed-jobs" style="color: var(--success);">0</span>
+                    </div>
+                </div>
+                <div class="glass-panel stat-card" data-tilt>
+                    <div class="stat-card-inner">
+                        <span class="label">Faults</span>
+                        <span class="value" id="failed-jobs" style="color: var(--danger);">0</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="glass-panel chart-panel">
+                <div style="display: flex; justify-content: space-between; margin-bottom: 2rem;">
+                    <h3 style="font-weight: 800; letter-spacing: 1px;">THROUGHPUT ANALYTICS</h3>
+                    <span style="color: var(--text-dim); font-size: 0.8rem;">LIVE FEED</span>
+                </div>
+                <div style="height: 350px;">
+                    <canvas id="jobsChart"></canvas>
+                </div>
+            </div>
+
+            <div class="glass-panel table-panel">
+                <h3 style="font-weight: 800; letter-spacing: 1px; margin-bottom: 1.5rem;">RECENT TELEMETRY</h3>
+                <table>
+                    <tbody id="jobs-table-body">
+                        <!-- Streamed here -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div id="notification-box"></div>
+
+    <script>
+        // --- 3D Background Stars ---
+        const canvas = document.getElementById('stars');
+        const ctx = canvas.getContext('2d');
+        let stars = [];
+
+        function initStars() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            stars = [];
+            for(let i=0; i<200; i++) {
+                stars.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height,
+                    size: Math.random() * 2,
+                    speed: Math.random() * 0.5
+                });
+            }
+        }
+
+        function drawStars() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = '#fff';
+            stars.forEach(s => {
+                ctx.beginPath();
+                ctx.arc(s.x, s.y, s.size, 0, Math.PI * 2);
+                ctx.fill();
+                s.y += s.speed;
+                if(s.y > canvas.height) s.y = 0;
+            });
+            requestAnimationFrame(drawStars);
+        }
+
+        window.addEventListener('resize', initStars);
+        initStars();
+        drawStars();
+
+        // --- Interactive 3D Tilt ---
+        document.querySelectorAll('.glass-panel').forEach(card => {
+            card.addEventListener('mousemove', e => {
+                const rect = card.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                const centerX = rect.width / 2;
+                const centerY = rect.height / 2;
+                const rotateX = (y - centerY) / 10;
+                const rotateY = (centerX - x) / 10;
+                
+                card.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) translateZ(30px)`;
+            });
+
+            card.addEventListener('mouseleave', () => {
+                card.style.transform = `perspective(1000px) rotateX(0deg) rotateY(0deg) translateZ(0)`;
+            });
+        });
+
+        // --- Core Logic ---
+        let myChart;
+        const API_BASE = "http://localhost:8000";
+
+        async function updateDashboard() {
+            try {
+                const res = await fetch(`${API_BASE}/stats`);
+                const stats = await res.json();
+
+                animateValue("total-jobs", stats.total);
+                animateValue("queued-jobs", stats.queued);
+                animateValue("running-jobs", stats.running);
+                animateValue("completed-jobs", stats.completed);
+                animateValue("failed-jobs", stats.failed);
+
+                updateChart(stats);
+
+                const jobsRes = await fetch(`${API_BASE}/jobs`);
+                const jobs = await jobsRes.json();
+                renderTable(jobs);
+            } catch (e) {
+                console.error("Link severed:", e);
+            }
+        }
+
+        function animateValue(id, target) {
+            const el = document.getElementById(id);
+            const current = parseInt(el.innerText) || 0;
+            const diff = target - current;
+            if(diff === 0) return;
+            
+            let start = null;
+            const duration = 1000;
+
+            function step(timestamp) {
+                if(!start) start = timestamp;
+                const progress = Math.min((timestamp - start) / duration, 1);
+                el.innerText = Math.floor(current + (diff * progress));
+                if(progress < 1) requestAnimationFrame(step);
+            }
+            requestAnimationFrame(step);
+        }
+
+        function renderTable(jobs) {
+            const body = document.getElementById('jobs-table-body');
+            body.innerHTML = jobs.slice(0, 8).map(job => `
+                <tr>
+                    <td>
+                        <div style="font-weight: 800;">${job.id.substring(0, 8)}</div>
+                        <div style="font-size: 0.6rem; color: var(--text-dim);">${job.type}</div>
+                    </td>
+                    <td style="text-align: right;">
+                        <span class="status-tag tag-${job.status}">${job.status}</span>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function updateChart(stats) {
+            const ctx = document.getElementById('jobsChart').getContext('2d');
+            const gradient = ctx.createLinearGradient(0, 0, 0, 400);
+            gradient.addColorStop(0, 'rgba(88, 101, 242, 0.4)');
+            gradient.addColorStop(1, 'rgba(88, 101, 242, 0)');
+
+            if (myChart) {
+                myChart.data.datasets[0].data = [stats.queued, stats.running, stats.completed, stats.failed];
+                myChart.update();
+            } else {
+                myChart = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: ['QUEUED', 'RUNNING', 'COMPLETED', 'FAILED'],
+                        datasets: [{
+                            data: [stats.queued, stats.running, stats.completed, stats.failed],
+                            fill: true,
+                            backgroundColor: gradient,
+                            borderColor: '#5865f2',
+                            pointBackgroundColor: '#00f2ff',
+                            pointBorderColor: '#fff',
+                            pointHoverRadius: 10,
+                            tension: 0.4,
+                            borderWidth: 4
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { display: false } },
+                        scales: {
+                            y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#888' } },
+                            x: { grid: { display: false }, ticks: { color: '#888' } }
+                        }
+                    }
+                });
+            }
+        }
+
+        async function adminOp(op, method) {
+            try {
+                const res = await fetch(`${API_BASE}/admin/${op}`, { method: method });
+                const data = await res.json();
+                showToast(data.message);
+                setTimeout(updateDashboard, 500);
+            } catch (e) {
+                showToast("COMMS FAILURE", "danger");
+            }
+        }
+
+        function showToast(msg, type = "info") {
+            const box = document.getElementById('notification-box');
+            const toast = document.createElement('div');
+            toast.className = 'toast';
+            if(type === 'danger') toast.style.borderColor = 'var(--danger)';
+            toast.innerHTML = `<span>${msg}</span>`;
+            box.appendChild(toast);
+            
+            setTimeout(() => {
+                toast.classList.add('exit');
+                setTimeout(() => toast.remove(), 500);
+            }, 4000);
+        }
+
+        function setupWebSocket() {
+            const ws = new WebSocket("ws://localhost:8000/ws");
+            const dot = document.getElementById('dot');
+            const label = document.getElementById('ws-label');
+
+            ws.onopen = () => {
+                dot.classList.add('online');
+                label.innerText = 'SYNC ONLINE';
+                label.style.color = 'var(--success)';
+            };
+
+            ws.onmessage = (e) => {
+                const data = JSON.parse(e.data);
+                showToast(`DATA PACKET RECEIVED: JOB ${data.job_id.substring(0,8)} ${data.status.toUpperCase()}`);
+                updateDashboard();
+            };
+
+            ws.onclose = () => {
+                dot.classList.remove('online');
+                label.innerText = 'SYNC LOST';
+                label.style.color = 'var(--danger)';
+                setTimeout(setupWebSocket, 3000);
+            };
+        }
+
+        // Timer
+        setInterval(() => {
+            const now = new Date();
+            document.getElementById('timer').innerText = now.toTimeString().split(' ')[0];
+        }, 1000);
+
+        setupWebSocket();
+        updateDashboard();
+    </script>
+</body>
+</html>
